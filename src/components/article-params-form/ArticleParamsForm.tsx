@@ -18,6 +18,7 @@ import {
 import { RadioGroup } from 'src/ui/radio-group';
 import { Separator } from 'src/ui/separator';
 import { useOutsideClickClose } from 'src/ui/select/hooks/useOutsideClickClose';
+import clsx from 'clsx';
 
 interface IArticleParamsForm {
 	confirmSettings: (sets: ArticleStateType) => void;
@@ -95,11 +96,13 @@ export const ArticleParamsForm = ({
 			<ArrowButton isOpen={stateForm} onClick={toggleAside} />
 			<aside
 				ref={formRef as React.RefObject<HTMLDivElement>}
-				className={`${styles.container} ${
-					stateForm ? styles.container_open : ''
-				} `}>
+				// переделал className с помощью clsx (открытие закрытие)
+				className={clsx(styles.container, {
+					[styles.container_open]: stateForm,
+				})}>
 				<form
 					className={styles.form}
+					// сабмит на форме, кнопка htmlType='submit' тригерит сабмит формы с настройками
 					onReset={handleReset}
 					onSubmit={handleSubmit}>
 					<Text as='h2' size={31} weight={800} uppercase={true}>
