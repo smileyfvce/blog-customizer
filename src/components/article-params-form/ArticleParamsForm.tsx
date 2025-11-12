@@ -2,7 +2,7 @@ import { ArrowButton } from 'src/ui/arrow-button';
 import { Button } from 'src/ui/button';
 
 import styles from './ArticleParamsForm.module.scss';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Text } from 'src/ui/text';
 import { Select } from 'src/ui/select';
 import {
@@ -17,73 +17,127 @@ import {
 } from 'src/constants/articleProps';
 import { RadioGroup } from 'src/ui/radio-group';
 import { Separator } from 'src/ui/separator';
+import { useOutsideClickClose } from 'src/ui/select/hooks/useOutsideClickClose';
 
-export const ArticleParamsForm = () => {
-	// сохранение и изменение состояния aside(открыть,закрыть)
-	const [stateAside, setStateAside] = useState(false);
-	const [state, setState] = useState<ArticleStateType>(defaultArticleState);
+interface IArticleParamsForm {
+	confirmSettings: (sets: ArticleStateType) => void;
+	resetSettings: () => void;
+}
+
+export const ArticleParamsForm = ({
+	confirmSettings,
+	resetSettings,
+}: IArticleParamsForm) => {
+	// состояния aside(открыть, закрыть)
+	const [stateForm, setStateForm] = useState(false);
+	// сохраняем настройки в settings для универсальности
+	const [settings, setSettings] =
+		useState<ArticleStateType>(defaultArticleState);
+	// ref для кастомного хука (закрытие вне меню настроек)
+	const formRef = useRef<HTMLDivElement>(null);
+	// состояние формы настроек
+	const {
+		fontFamilyOption,
+		fontColor,
+		backgroundColor,
+		contentWidth,
+		fontSizeOption,
+	} = settings;
+
+	// открыть закрыть aside
 	const toggleAside = () => {
-		setStateAside(!stateAside);
+		setStateForm(!stateForm);
 	};
-	const fontFamily = (font: OptionType) => {
-		setState({ ...state, fontFamilyOption: font });
+	// События (prev - копируем предыдущие настройки и записываем нужные)
+	// пользователь выбирает шрифт (записываем)
+	const changeFontFamily = (font: OptionType) => {
+		setSettings((prev) => ({ ...prev, fontFamilyOption: font }));
 	};
-	const fontSize = (size: OptionType) => {
-		setState({ ...state, fontSizeOption: size });
+	// пользователь выбирает размер шрифта (записываем)
+	const changeFontSize = (size: OptionType) => {
+		setSettings((prev) => ({ ...prev, fontSizeOption: size }));
 	};
-
-	const fontColor = (color: OptionType) => {
-		setState({ ...state, fontColor: color });
+	// пользователь выбирает цвет шрифта (записываем)
+	const changeFontColor = (fontColor: OptionType) => {
+		setSettings((prev) => ({ ...prev, fontColor: fontColor }));
 	};
-
-	const bgColor = (bgColor: OptionType) => {
-		setState({ ...state, backgroundColor: bgColor });
+	// пользователь выбирает цвет фона (записываем)
+	const changeBgColor = (bgColor: OptionType) => {
+		setSettings((prev) => ({ ...prev, backgroundColor: bgColor }));
 	};
-
-	const contentSize = (contentSize: OptionType) => {
-		setState({ ...state, contentWidth: contentSize });
+	// пользователь выбирает ширину контента (записываем)
+	const changeContentWidth = (width: OptionType) => {
+		setSettings((prev) => ({ ...prev, contentWidth: width }));
 	};
+	// после нажатия на кнопку происходит сабмит и стили применяются
+	const handleSubmit = (event: React.FormEvent) => {
+		event.preventDefault();
+		// передаём родителю настройки
+		confirmSettings(settings);
+	};
+	// после нажатия на кнопку происходит сброс настроек и стили становятся по дефолту
+	const handleReset = (event: React.FormEvent) => {
+		event.preventDefault();
+		// сброс до дефолтных настроек
+		setSettings(defaultArticleState);
+		// передаём родителю что сделали сброс
+		resetSettings();
+	};
+	// закрытие кликом вне окна настроек
+	useOutsideClickClose({
+		isOpen: stateForm,
+		rootRef: formRef,
+		onChange: () => setStateForm(false),
+	});
 
 	return (
 		<>
-			<ArrowButton isOpen={stateAside} onClick={toggleAside} />
+			<ArrowButton isOpen={stateForm} onClick={toggleAside} />
 			<aside
-				className={`${styles.container} isOpen ? ${styles.container_open} `}>
-				<form className={styles.form}>
+				ref={formRef as React.RefObject<HTMLDivElement>}
+				className={`${styles.container} ${
+					stateForm ? styles.container_open : ''
+				} `}>
+				<form
+					className={styles.form}
+					onReset={handleReset}
+					onSubmit={handleSubmit}>
 					<Text as='h2' size={31} weight={800} uppercase={true}>
 						Задайте параметры
 					</Text>
 					<Select
 						title='шрифт'
 						options={fontFamilyOptions}
-						selected={state.fontFamilyOption}
-						onChange={fontFamily}
+						selected={fontFamilyOption}
+						onChange={changeFontFamily}
 					/>
 					<RadioGroup
 						title='размер шрифта'
-						name={state.fontSizeOption.title}
+						name={fontSizeOption.title}
 						options={fontSizeOptions}
-						selected={state.fontSizeOption}
-						onChange={fontSize}
+						selected={fontSizeOption}
+						onChange={changeFontSize}
 					/>
 					<Select
 						title='цвет шрифта'
 						options={fontColors}
-						selected={state.fontColor}
-						onChange={fontColor}
+						selected={fontColor}
+						onChange={changeFontColor}
 					/>
+
 					<Separator />
+
 					<Select
 						title='цвет фона'
 						options={backgroundColors}
-						selected={state.backgroundColor}
-						onChange={bgColor}
+						selected={backgroundColor}
+						onChange={changeBgColor}
 					/>
 					<Select
 						title='ширина контента'
 						options={contentWidthArr}
-						selected={state.contentWidth}
-						onChange={contentSize}
+						selected={contentWidth}
+						onChange={changeContentWidth}
 					/>
 					<div className={styles.bottomContainer}>
 						<Button title='Сбросить' htmlType='reset' type='clear' />
